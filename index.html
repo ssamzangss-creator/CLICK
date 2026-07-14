@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>⚡ 무한 레벨업! 클릭 카운터 ⚡</title>
+    <!-- Tailwind CSS CDN for Modern Layouts -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Web Fonts (Pretendard) -->
+    <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css" />
+    <!-- Canvas Confetti Library for Achievement Burst -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    
+    <style>
+        body {
+            font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        /* Interactive 3D Squishy Button Effect */
+        .click-btn {
+            transform: translateY(0);
+            transition: transform 0.05s ease, box-shadow 0.05s ease;
+        }
+        .click-btn:active {
+            transform: translateY(6px) scale(0.95);
+            box-shadow: 0 2px 0 #1d4ed8;
+        }
+
+        /* Continuous floating animation for graphics */
+        @keyframes floating {
+            0% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-10px) rotate(3deg); }
+            100% { transform: translateY(0px) rotate(0deg); }
+        }
+        .floating-icon {
+            animation: floating 3s ease-in-out infinite;
+        }
+
+        /* Rainbow gradient text for highlights */
+        .gradient-text {
+            background: linear-gradient(135deg, #3b82f6, #06b6d4, #6366f1);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-tr from-slate-900 via-indigo-950 to-slate-900 min-h-screen flex flex-col justify-center items-center p-4 text-slate-100 overflow-hidden">
+
+    <div class="w-full max-w-sm bg-slate-800/80 border border-slate-700/60 rounded-[2.5rem] p-6 shadow-[0_25px_50px_rgba(0,0,0,0.5)] backdrop-blur-xl relative">
+        
+        <!-- Absolute decorative circles -->
+        <div class="absolute -top-10 -left-10 w-28 h-28 bg-blue-500/10 rounded-full blur-2xl pointer-events-none"></div>
+        <div class="absolute -bottom-10 -right-10 w-32 h-32 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none"></div>
+
+        <!-- Header Info (Level, High Score) -->
+        <div class="flex justify-between items-center mb-6">
+            <div class="bg-slate-700/50 border border-slate-600/50 rounded-full px-3 py-1 text-xs font-bold text-cyan-400 flex items-center space-x-1">
+                <span>🔥 최고 기록:</span>
+                <span id="high-score-display">0</span>
+            </div>
+            <div class="bg-indigo-600 text-white rounded-full px-4.5 py-1 text-xs font-black tracking-wide shadow-md shadow-indigo-500/30">
+                LEVEL <span id="current-level">1</span>
+            </div>
+        </div>
+
+        <!-- Main Score Dashboard Area -->
+        <div class="flex flex-col items-center justify-center py-6 relative">
+            <div class="floating-icon text-5xl mb-3">⚡</div>
+            <p class="text-xs text-slate-400 font-bold uppercase tracking-widest mb-1">TOTAL CLICKS</p>
+            
+            <!-- Dynamic scale container for count animation -->
+            <div id="count-container" class="transition-transform duration-75 ease-out">
+                <span id="counter-display" class="text-7xl font-black tracking-tight text-white drop-shadow-[0_4px_12px_rgba(6,182,212,0.4)]">0</span>
+            </div>
+            
+            <p class="text-xs text-indigo-300 font-medium mt-2" id="hint-text">10번 클릭하면 무슨 일이 일어날까?!</p>
+        </div>
+
+        <div class="w-full bg-slate-900/80 rounded-2xl p-3.5 border border-slate-700/40 mb-6">
+            <div class="flex justify-between items-center text-xs font-bold mb-1.5">
+                <span class="text-slate-400">목표 달성률</span>
+                <span class="text-cyan-400" id="progress-percent">0%</span>
+            </div>
+            <div class="w-full bg-slate-950 rounded-full h-3.5 overflow-hidden border border-slate-800 shadow-inner">
+                <div id="progress-bar-fill" class="bg-gradient-to-r from-blue-500 via-cyan-400 to-indigo-500 h-full rounded-full transition-all duration-100 ease-out" style="width: 0%"></div>
+            </div>
+            <div class="flex justify-between text-[10px] text-slate-500 mt-1 font-semibold">
+                <span>0 CLICKS</span>
+                <span>10 CLICKS</span>
+            </div>
+        </div>
+
+        <div class="flex flex-col space-y-3.5">
+            <!-- Giant 3D Game Style Button -->
+            <button id="click-btn" class="click-btn w-full bg-gradient-to-b from-blue-500 to-blue-600 border-b-[8px] border-blue-700 hover:from-blue-400 hover:to-blue-500 active:border-b-[2px] text-white font-black text-lg py-5 px-6 rounded-2xl shadow-lg shadow-blue-500/20 flex flex-col items-center justify-center space-y-0.5 cursor-pointer">
+                <span class="tracking-wider uppercase text-shadow">CLICK ME!</span>
+                <span class="text-[11px] text-blue-100 font-bold opacity-80">(+1 타격!)</span>
+            </button>
+
+            <!-- Secondary Utility Control panel -->
+            <div class="flex space-x-2">
+                <button id="reset-btn" class="flex-1 bg-slate-700/60 hover:bg-slate-700 border border-slate-600/40 active:scale-95 text-slate-300 hover:text-white font-bold text-xs py-3 rounded-xl transition flex items-center justify-center space-x-1.5">
+                    <i class="fa-solid fa-rotate-right text-[10px]"></i>
+                    <span>기록 초기화</span>
+                </button>
+                <button id="sound-toggle" class="bg-slate-700/60 hover:bg-slate-700 border border-slate-600/40 active:scale-95 text-slate-300 hover:text-white font-bold text-xs px-4 py-3 rounded-xl transition flex items-center justify-center">
+                    <i id="sound-icon" class="fa-solid fa-volume-high text-[11px]"></i>
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Developer Footer Credit -->
+    <div class="mt-6 text-center">
+        <p class="text-[11px] text-slate-500 font-bold tracking-wider">⚡ DEVELOPED FOR OUTSTANDING STUDENTS ⚡</p>
+    </div>
+
+    <div id="clear-modal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-50 flex justify-center items-center p-4 opacity-0 pointer-events-none transition-all duration-300">
+        <div class="w-full max-w-xs bg-slate-800 border-2 border-cyan-500/50 rounded-[2.5rem] p-6 shadow-[0_25px_60px-rgba(6,182,212,0.3)] flex flex-col space-y-5 transform scale-90 transition-all duration-300 text-center relative overflow-hidden" id="modal-content">
+            <!-- Decorative shining laser line -->
+            <div class="absolute top-0 inset-x-0 h-1.5 bg-gradient-to-r from-blue-500 via-cyan-400 to-indigo-500"></div>
+
+            <div class="space-y-2">
+                <div class="text-5xl floating-icon">🏆</div>
+                <h3 class="text-xl font-black text-white tracking-tight">GOAL ACHIEVED!</h3>
+                <p class="text-sm font-extrabold text-cyan-400">10클릭 돌파 대성공!</p>
+                <p class="text-xs text-slate-400 leading-relaxed pt-2">빛의 속도로 마우스를 타격하셨군요! 은미님이 선사하는 축하 세레머니 꽃가루를 만끽해 보세요! 🎉</p>
+            </div>
+
+            <!-- Modal Action Buttons -->
+            <div class="flex flex-col space-y-2 pt-1">
+                <button id="modal-continue-btn" class="bg-gradient-to-r from-blue-500 to-cyan-500 hover:from-blue-400 hover:to-cyan-400 active:scale-95 text-white font-black text-xs py-3.5 rounded-xl transition shadow-md shadow-blue-500/20">
+                    다음 레벨 도전하기 🚀
+                </button>
+                <button id="modal-reset-btn" class="bg-slate-700/60 hover:bg-slate-700/90 text-slate-300 font-bold text-xs py-3.5 rounded-xl transition border border-slate-600/40">
+                    완전 처음부터 하기
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // State Machine
+        let clicks = 0;
+        let highScore = parseInt(localStorage.getItem('click_counter_high_score')) || 0;
+        let isSoundEnabled = true;
+
+        // Sound Engine (Web Audio API) - Generates clean, instant sound on click without downloading external MP3s!
+        let audioCtx = null;
+
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+        }
+
+        function playSynthesizedSound(frequency, type = 'sine', duration = 0.1, rampValue = 0) {
+            if (!isSoundEnabled) return;
+            try {
+                initAudio();
+                if (!audioCtx) return;
+
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                
+                osc.type = type;
+                osc.frequency.setValueAtTime(frequency, audioCtx.currentTime);
+                
+                if (rampValue > 0) {
+                    osc.frequency.exponentialRampToValueAtTime(rampValue, audioCtx.currentTime + duration);
+                }
+
+                gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
+                
+                osc.start();
+                osc.stop(audioCtx.currentTime + duration);
+            } catch (err) {
+                console.warn('Audio play restricted by browser policy:', err);
+            }
+        }
+
+        // Play standard modern laser beep on mouse tap
+        function playTapSound() {
+            // High pitch quick ding
+            playSynthesizedSound(440 + (clicks * 30), 'triangle', 0.08, 880 + (clicks * 30));
+        }
+
+        // Play glorious level up major-chord fanfare at 10 clicks
+        function playFanfareSound() {
+            if (!isSoundEnabled) return;
+            try {
+                initAudio();
+                // Play arpeggio
+                const notes = [523.25, 659.25, 783.99, 1046.50]; // C5, E5, G5, C6
+                notes.forEach((freq, index) => {
+                    setTimeout(() => {
+                        playSynthesizedSound(freq, 'sine', 0.25);
+                    }, index * 100);
+                });
+            } catch (e) {}
+        }
+
+        // DOM Referencing
+        const clickBtn = document.getElementById('click-btn');
+        const resetBtn = document.getElementById('reset-btn');
+        const soundToggle = document.getElementById('sound-toggle');
+        const soundIcon = document.getElementById('sound-icon');
+        
+        const counterDisplay = document.getElementById('counter-display');
+        const countContainer = document.getElementById('count-container');
+        const highScoreDisplay = document.getElementById('high-score-display');
+        const currentLevel = document.getElementById('current-level');
+        const progressBarFill = document.getElementById('progress-bar-fill');
+        const progressPercent = document.getElementById('progress-percent');
+        const hintText = document.getElementById('hint-text');
+
+        const clearModal = document.getElementById('clear-modal');
+        const modalContent = document.getElementById('modal-content');
+        const modalContinueBtn = document.getElementById('modal-continue-btn');
+        const modalResetBtn = document.getElementById('modal-reset-btn');
+
+        // Onload Initialize High Score Dashboard
+        highScoreDisplay.textContent = highScore;
+
+        clickBtn.addEventListener('click', () => {
+            clicks++;
+            playTapSound();
+            
+            // Pop Squish effect on number display using CSS scale
+            countContainer.style.transform = 'scale(1.2) rotate(3deg)';
+            setTimeout(() => {
+                countContainer.style.transform = 'scale(1) rotate(0deg)';
+            }, 75);
+
+            updateDashboard();
+
+            // Trigger Achievement celebration on exactly 10 clicks!
+            if (clicks === 10) {
+                triggerClearPerformance();
+            }
+        });
+
+        // Dashboard Stats calculation
+        function updateDashboard() {
+            counterDisplay.textContent = clicks;
+
+            // Compute values relative to 10-click milestones (Levels)
+            const level = Math.floor(clicks / 10) + 1;
+            currentLevel.textContent = level;
+
+            const progressInCurrentLevel = (clicks % 10) * 10; // 0% to 90%
+            
+            // If we just achieved a level milestone, display 100% instead of resetting instantly
+            if (clicks > 0 && clicks % 10 === 0) {
+                progressBarFill.style.width = '100%';
+                progressPercent.textContent = '100%';
+            } else {
+                progressBarFill.style.width = `${progressInCurrentLevel}%`;
+                progressPercent.textContent = `${progressInCurrentLevel}%`;
+            }
+
+            // High score persistence check
+            if (clicks > highScore) {
+                highScore = clicks;
+                highScoreDisplay.textContent = highScore;
+                localStorage.setItem('click_counter_high_score', highScore);
+            }
+
+            // Dynamically change hints as the student climbs
+            if (clicks < 5) {
+                hintText.textContent = "좋은 출발이에요! 마구마구 탭하세요!";
+            } else if (clicks < 10) {
+                hintText.textContent = "고지가 머지않았습니다! 파워 업! 🔥";
+            } else {
+                hintText.textContent = `축하합니다! 무한 질주 진행 중!`;
+            }
+        }
+
+        function triggerClearPerformance() {
+            // 1. Play grand audio chord
+            playFanfareSound();
+
+            // 2. Explode majestic colorful paper ribbons (Confetti)
+            const duration = 2.5 * 1000;
+            const end = Date.now() + duration;
+
+            (function frame() {
+                confetti({
+                    particleCount: 5,
+                    angle: 60,
+                    spread: 55,
+                    origin: { x: 0 },
+                    colors: ['#06b6d4', '#3b82f6', '#818cf8']
+                });
+                confetti({
+                    particleCount: 5,
+                    angle: 120,
+                    spread: 55,
+                    origin: { x: 1 },
+                    colors: ['#06b6d4', '#3b82f6', '#818cf8']
+                });
+
+                if (Date.now() < end) {
+                    requestAnimationFrame(frame);
+                }
+            }());
+
+            // 3. Smooth transition to make modal popup visible
+            setTimeout(() => {
+                clearModal.classList.remove('opacity-0', 'pointer-events-none');
+                modalContent.classList.remove('scale-90');
+            }, 300);
+        }
+
+        // Close Pop-up and keep playing
+        modalContinueBtn.addEventListener('click', () => {
+            clearModal.classList.add('opacity-0', 'pointer-events-none');
+            modalContent.classList.add('scale-90');
+            playSynthesizedSound(880, 'sine', 0.1, 1200);
+        });
+
+        // Reset score from inside modal
+        modalResetBtn.addEventListener('click', () => {
+            clearModal.classList.add('opacity-0', 'pointer-events-none');
+            modalContent.classList.add('scale-90');
+            performHardReset();
+        });
+
+        // Reset click statistics
+        resetBtn.addEventListener('click', () => {
+            performHardReset();
+        });
+
+        function performHardReset() {
+            clicks = 0;
+            updateDashboard();
+            playSynthesizedSound(200, 'sawtooth', 0.25, 50);
+        }
+
+        // Toggle sounds
+        soundToggle.addEventListener('click', () => {
+            isSoundEnabled = !isSoundEnabled;
+            if (isSoundEnabled) {
+                soundIcon.className = "fa-solid fa-volume-high text-[11px]";
+                playSynthesizedSound(600, 'sine', 0.08);
+            } else {
+                soundIcon.className = "fa-solid fa-volume-xmark text-[11px]";
+            }
+        });
+    </script>
+</body>
+</html>
